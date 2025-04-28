@@ -1,3 +1,5 @@
+//rsh.c
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <spawn.h>
@@ -28,32 +30,34 @@ void terminate(int sig) {
 
 void sendmsg (char *user, char *target, char *msg) {
 	// TODO:
-	// Send a request to the server to send the message (msg) to the target user (target)
-	// by creating the message structure and writing it to server's FIFO
-
-
-
-
-
-
-
-
+	int fd = open("serverFIFO", O_WRONLY);
+	if (fd < 0) {
+		perror("open serverFIFO");
+		return;
+	}
+	struct message m;
+	strcpy(m.source, user);
+	strcpy(m.target, target);
+	strcpy(m.msg, msg);
+	write(fd, &m, sizeof(m));
+	close(fd);
 }
 
 void* messageListener(void *arg) {
 	// TODO:
-	// Read user's own FIFO in an infinite loop for incoming messages
-	// The logic is similar to a server listening to requests
-	// print the incoming message to the standard output in the
-	// following format
-	// Incoming message from [source]: [message]
-	// put an end of line at the end of the message
-
-
-
-
-
-
+	int fd = open(uName, O_RDONLY);
+	if (fd < 0) {
+		perror("open user FIFO");
+		pthread_exit((void*)1);
+	}
+	struct message m;
+	while (1) {
+		if (read(fd, &m, sizeof(m)) > 0) {
+			printf("Incoming message from %s: %s\n", m.source, m.msg);
+			fflush(stdout);
+		}
+	}
+	close(fd);
 	pthread_exit((void*)0);
 }
 
@@ -85,13 +89,10 @@ int main(int argc, char **argv) {
 
     // TODO:
     // create the message listener thread
-
-
-
-
+    pthread_t tid;
+    pthread_create(&tid, NULL, messageListener, NULL);
 
     while (1) {
-
 	fprintf(stderr,"rsh>");
 
 	if (fgets(line,256,stdin)==NULL) continue;
@@ -111,28 +112,18 @@ int main(int argc, char **argv) {
 	}
 
 	if (strcmp(cmd,"sendmsg")==0) {
-		// TODO: Create the target user and
-		// the message string and call the sendmsg function
-
-		// NOTE: The message itself can contain spaces
-		// If the user types: "sendmsg user1 hello there"
-		// target should be "user1" 
-		// and the message should be "hello there"
-
-		// if no argument is specified, you should print the following
-		// printf("sendmsg: you have to specify target user\n");
-		// if no message is specified, you should print the followingA
- 		// printf("sendmsg: you have to enter a message\n");
-
-
-
-
-
-
-
-
-
-
+		// TODO:
+		char *target = strtok(NULL, " ");
+		if (target == NULL) {
+			printf("sendmsg: you have to specify target user\n");
+			continue;
+		}
+		char *msg = strtok(NULL, "");
+		if (msg == NULL) {
+			printf("sendmsg: you have to enter a message\n");
+			continue;
+		}
+		sendmsg(uName, target, msg);
 		continue;
 	}
 
@@ -163,7 +154,7 @@ int main(int argc, char **argv) {
 	strcpy(path,cmd);
 	strcpy(cargv[0],cmd);
 
-	char *attrToken = strtok(line2," "); /* skip cargv[0] which is completed already */
+	char *attrToken = strtok(line2," ");
 	attrToken = strtok(NULL, " ");
 	int n = 1;
 	while (attrToken!=NULL) {
@@ -176,22 +167,18 @@ int main(int argc, char **argv) {
 	cargv = (char**)realloc(cargv,sizeof(char*)*(n+1));
 	cargv[n] = NULL;
 
-	// Initialize spawn attributes
 	posix_spawnattr_init(&attr);
 
-	// Spawn a new process
 	if (posix_spawnp(&pid, path, NULL, &attr, cargv, environ) != 0) {
 		perror("spawn failed");
 		exit(EXIT_FAILURE);
 	}
 
-	// Wait for the spawned process to terminate
 	if (waitpid(pid, &status, 0) == -1) {
 		perror("waitpid failed");
 		exit(EXIT_FAILURE);
 	}
 
-	// Destroy spawn attributes
 	posix_spawnattr_destroy(&attr);
 
     }
