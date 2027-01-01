@@ -1,6 +1,6 @@
 # Restricted Shell with Inter-Process Messaging
 
-Hi! This is one of my projects from CSCI210: Operating Systems class instructed by Dr. Tolga Can at Colorado School of Mines.
+Hi! This is one of my projects from CSCI210: Systems Programming class instructed by Dr. Tolga Can at Colorado School of Mines.
 
 In this project, I implemented a C-based Linux shell that executes a fixed set of commands and allows users to message each other across terminals. A central server routes messages through named pipes (FIFOs).
 
